@@ -1,0 +1,2599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CPU Scheduling Algorithm Visualizer</title>
+  <!-- Google Fonts: Outfit & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <style>
+    :root {
+      /* Dark Theme (Default) Variables */
+      --bg-dark: #090d16;
+      --bg-surface: rgba(17, 24, 39, 0.75);
+      --bg-card: rgba(30, 41, 59, 0.45);
+      --border-glow: rgba(56, 189, 248, 0.15);
+      --border-light: rgba(255, 255, 255, 0.08);
+      
+      --accent-primary: #38bdf8;       /* Sky Blue */
+      --accent-secondary: #c084fc;     /* Purple */
+      --accent-success: #2dd4bf;       /* Teal */
+      --accent-warning: #fbbf24;       /* Amber */
+      --accent-danger: #f87171;        /* Red */
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      
+      --gantt-idle-bg: rgba(255, 255, 255, 0.05);
+      --gantt-cs-bg: rgba(248, 113, 113, 0.15);
+      
+      --shadow-color: rgba(0, 0, 0, 0.35);
+    }
+
+    body.light-theme {
+      /* Light Theme Variables */
+      --bg-dark: #f8fafc;
+      --bg-surface: rgba(255, 255, 255, 0.85);
+      --bg-card: rgba(241, 245, 249, 0.8);
+      --border-glow: rgba(14, 165, 233, 0.2);
+      --border-light: rgba(15, 23, 42, 0.08);
+      
+      --accent-primary: #0284c7;       /* Darker Blue */
+      --accent-secondary: #7c3aed;     /* Darker Purple */
+      --accent-success: #0f766e;       /* Darker Teal */
+      --accent-warning: #d97706;       /* Darker Amber */
+      --accent-danger: #dc2626;        /* Darker Red */
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      
+      --gantt-idle-bg: rgba(15, 23, 42, 0.04);
+      --gantt-cs-bg: rgba(239, 68, 68, 0.1);
+      
+      --shadow-color: rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(30, 27, 75, 0.35) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(15, 23, 42, 0.5) 0%, transparent 50%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    body.light-theme {
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(124, 58, 237, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(14, 165, 233, 0.05) 0%, transparent 50%);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.1);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.25);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.45);
+    }
+
+    header {
+      background: rgba(9, 13, 22, 0.8);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-light);
+      padding: 1rem 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    body.light-theme header {
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-container i {
+      font-size: 1.65rem;
+      color: var(--accent-primary);
+      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.4));
+    }
+
+    .logo-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--text-main) 30%, var(--accent-primary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-tagline {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .header-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+      padding: 0.45rem 0.8rem;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .header-btn:hover {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: var(--accent-primary);
+      transform: translateY(-1px);
+    }
+
+    .theme-toggle-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .theme-toggle-btn:hover {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+      transform: scale(1.05);
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      padding: 1.5rem;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* GLASS CARD COMMON STYLES */
+    .glass-card {
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 10px 30px var(--shadow-color);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+    }
+
+    .glass-card:hover {
+      border-color: var(--border-glow);
+    }
+
+    /* SECTION LABELS */
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .panel-title span {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .panel-title i {
+      color: var(--accent-primary);
+    }
+
+    /* TOP AREA: CONFIGURATIONS & PROCESS TABLE */
+    .editor-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 1.5rem;
+    }
+
+    .parameters-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .input-label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .input-field {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.95rem;
+      transition: all 0.2s ease;
+    }
+
+    body.light-theme .input-field {
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+
+    .select-field {
+      cursor: pointer;
+      appearance: none;
+      background-repeat: no-repeat;
+      background-position: right 0.8rem center;
+      background-size: 1.1rem;
+      padding-right: 2.2rem;
+    }
+
+    /* Default browser indicator replacement for dropdowns */
+    .select-field {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+    }
+
+    /* PROCESSES WRAPPER TABLE */
+    .table-card {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .editor-table-wrapper {
+      max-height: 250px;
+      overflow-y: auto;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.3);
+    }
+
+    .editor-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 0.88rem;
+    }
+
+    .editor-table th, .editor-table td {
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .editor-table th {
+      background: rgba(15, 23, 42, 0.6);
+      color: var(--text-muted);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    body.light-theme .editor-table th {
+      background: rgba(241, 245, 249, 0.9);
+    }
+
+    .editor-table td input[type="number"] {
+      width: 65px;
+      height: 28px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      text-align: center;
+      font-size: 0.85rem;
+      transition: all 0.2s ease;
+    }
+
+    body.light-theme .editor-table td input[type="number"] {
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .editor-table td input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+    }
+
+    .proc-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 0.4rem;
+      vertical-align: middle;
+    }
+
+    .proc-id-cell {
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+      text-align: left;
+    }
+
+    .color-picker-wrap {
+      cursor: pointer;
+      position: relative;
+      display: inline-block;
+    }
+
+    .color-picker-wrap input[type="color"] {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .btn-delete-row {
+      background: transparent;
+      border: none;
+      color: var(--accent-danger);
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      transition: background 0.2s ease;
+    }
+
+    .btn-delete-row:hover {
+      background: rgba(248, 113, 113, 0.1);
+    }
+
+    .editor-table-actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    /* Action Buttons */
+    .btn {
+      border: none;
+      padding: 0.6rem 1.1rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: all 0.25s ease;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-primary) 0%, #0284c7 100%);
+      color: #090d16;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.2);
+    }
+
+    body.light-theme .btn-primary {
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--text-muted);
+    }
+
+    /* PLAYBACK/SIMULATION BANNER */
+    .simulation-control-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(90deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.8) 100%);
+      border-radius: 12px;
+      border: 1px solid var(--border-light);
+      padding: 1rem 1.5rem;
+    }
+
+    .banner-status-info {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .sim-clock {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      background: rgba(56, 189, 248, 0.08);
+      padding: 0.3rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.15);
+    }
+
+    .sim-active-proc {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .sim-active-proc span.proc-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      margin-left: 0.3rem;
+    }
+
+    .sim-ready-queue {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .sim-ready-queue span.queue-list {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent-warning);
+      background: rgba(251, 191, 36, 0.08);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      margin-left: 0.3rem;
+      font-weight: 700;
+    }
+
+    .playback-button-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .play-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      transition: all 0.2s ease;
+    }
+
+    .play-btn:hover:not(:disabled) {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .play-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .play-btn.trigger-play {
+      background: rgba(45, 212, 191, 0.1);
+      border-color: rgba(45, 212, 191, 0.2);
+      color: var(--accent-success);
+    }
+
+    .play-btn.trigger-play.playing {
+      background: rgba(251, 191, 36, 0.15);
+      border-color: rgba(251, 191, 36, 0.25);
+      color: var(--accent-warning);
+    }
+
+    .playback-speed-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-left: 0.75rem;
+    }
+
+    .playback-speed-slider-wrap label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .speed-slider {
+      width: 100px;
+      height: 4px;
+      background: var(--border-light);
+      outline: none;
+      border-radius: 2px;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    .speed-slider::-webkit-slider-thumb {
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      transition: transform 0.1s ease;
+    }
+
+    .speed-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* GANTT CHART COMPONENT */
+    .gantt-chart-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .gantt-timeline-wrapper {
+      position: relative;
+      width: 100%;
+      overflow-x: auto;
+      background: rgba(15, 23, 42, 0.4);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 2.25rem 1rem 1.75rem 1rem;
+      min-height: 110px;
+    }
+
+    .gantt-track {
+      display: flex;
+      position: relative;
+      height: 44px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .gantt-block {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #090d16;
+      position: relative;
+      cursor: pointer;
+      border-right: 1px solid rgba(0,0,0,0.15);
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+
+    .gantt-block:first-child {
+      border-top-left-radius: 5px;
+      border-bottom-left-radius: 5px;
+    }
+
+    .gantt-block:last-child {
+      border-top-right-radius: 5px;
+      border-bottom-right-radius: 5px;
+      border-right: none;
+    }
+
+    .gantt-block:hover {
+      filter: brightness(1.15);
+    }
+
+    .gantt-block.gantt-idle {
+      background: var(--gantt-idle-bg);
+      color: var(--text-muted);
+      font-style: italic;
+      font-weight: 400;
+      background-image: repeating-linear-gradient(45deg, transparent, transparent 8px, rgba(255,255,255,0.03) 8px, rgba(255,255,255,0.03) 16px);
+    }
+
+    body.light-theme .gantt-block.gantt-idle {
+      color: var(--text-muted);
+      background-image: repeating-linear-gradient(45deg, transparent, transparent 8px, rgba(0,0,0,0.02) 8px, rgba(0,0,0,0.02) 16px);
+    }
+
+    .gantt-block.gantt-cs {
+      background: var(--gantt-cs-bg);
+      color: var(--accent-danger);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    /* Time markers on Gantt timeline */
+    .gantt-time-marker {
+      position: absolute;
+      top: -24px;
+      transform: translateX(-50%);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .gantt-time-marker::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1px;
+      height: 48px;
+      background: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    body.light-theme .gantt-time-marker::after {
+      background: rgba(15, 23, 42, 0.08);
+    }
+
+    .gantt-time-marker.marker-bottom {
+      top: 48px;
+    }
+
+    .gantt-time-marker.marker-bottom::after {
+      display: none;
+    }
+
+    /* Gantt Block Tooltip hover */
+    .gantt-tooltip {
+      position: absolute;
+      bottom: 54px;
+      background: #0f172a;
+      border: 1px solid var(--border-light);
+      padding: 0.35rem 0.6rem;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      color: #fff;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, 6px);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      z-index: 5;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+
+    .gantt-block:hover .gantt-tooltip {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Current Step Indicator bar on Gantt chart */
+    .gantt-current-line {
+      position: absolute;
+      top: -22px;
+      bottom: -16px;
+      width: 2px;
+      background-color: var(--accent-warning);
+      box-shadow: 0 0 8px var(--accent-warning);
+      pointer-events: none;
+      z-index: 2;
+      transition: left 0.1s ease;
+    }
+
+    /* RESULTS TABLE & STATS COLS */
+    .results-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1.5rem;
+    }
+
+    .results-table-wrapper {
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.3);
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .results-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 0.88rem;
+    }
+
+    .results-table th, .results-table td {
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .results-table th {
+      background: rgba(15, 23, 42, 0.6);
+      color: var(--text-muted);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    body.light-theme .results-table th {
+      background: rgba(241, 245, 249, 0.9);
+    }
+
+    .results-table td {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .results-table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .results-table tr.row-active-cpu td {
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    /* STATS SUMMARY PANEL */
+    .stats-summary-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .stat-metric-card {
+      background: rgba(15, 23, 42, 0.4);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-metric-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-metric-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .stat-metric-val span.unit {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-left: 0.15rem;
+    }
+
+    /* LOGS & COMPARISON SECTION */
+    .comparison-section {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      display: none; /* Only shown when comparison mode is active */
+    }
+
+    .comparison-charts-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .compare-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 1rem;
+    }
+
+    .compare-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .compare-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .compare-algo-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+    }
+
+    .compare-metrics {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .compare-metrics span strong {
+      color: var(--text-main);
+    }
+
+    /* STEP-BY-STEP STEPPER PANEL */
+    .stepper-layout {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .stepper-info-box {
+      background: rgba(15, 23, 42, 0.4);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 1.2rem;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .step-log-text {
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .step-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .stepper-history-wrapper {
+      max-height: 180px;
+      overflow-y: auto;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.3);
+    }
+
+    .stepper-log-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+
+    .stepper-log-table th, .stepper-log-table td {
+      padding: 0.45rem 0.6rem;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .stepper-log-table th {
+      background: rgba(15, 23, 42, 0.6);
+      color: var(--text-muted);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    body.light-theme .stepper-log-table th {
+      background: rgba(241, 245, 249, 0.9);
+    }
+
+    .stepper-log-table tr.active-row td {
+      background: rgba(56, 189, 248, 0.08);
+      border-left: 2px solid var(--accent-primary);
+    }
+
+    /* KEYBOARD SHORTCUTS LEGEND */
+    .shortcuts-legend {
+      display: flex;
+      gap: 1.25rem;
+      justify-content: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-light);
+      padding-top: 0.75rem;
+      margin-top: 0.5rem;
+    }
+
+    .shortcuts-legend span kbd {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 3px;
+      padding: 0.05rem 0.3rem;
+      font-family: inherit;
+      color: var(--text-main);
+      margin-right: 0.2rem;
+      box-shadow: 0 1px 0 rgba(0,0,0,0.5);
+    }
+
+    /* ERROR ALERTS */
+    .error-banner {
+      background: rgba(248, 113, 113, 0.08);
+      border: 1px solid rgba(248, 113, 113, 0.25);
+      color: #fca5a5;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    body.light-theme .error-banner {
+      color: #dc2626;
+      background: rgba(239, 68, 68, 0.05);
+    }
+
+    /* FOOTER */
+    footer {
+      background: rgba(9, 13, 22, 0.9);
+      border-top: 1px solid var(--border-light);
+      padding: 1rem 2rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: auto;
+    }
+
+    body.light-theme footer {
+      background: rgba(241, 245, 249, 0.9);
+    }
+
+    /* Print styling rules */
+    @media print {
+      header, .controls-panel, .simulation-control-banner, footer, .shortcuts-legend, .btn {
+        display: none !important;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .glass-card {
+        border: none !important;
+        box-shadow: none !important;
+        background: none !important;
+        padding: 0 !important;
+      }
+      main {
+        gap: 2rem !important;
+      }
+      .results-layout {
+        grid-template-columns: 1fr !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-container">
+      <i class="fa-solid fa-microchip"></i>
+      <div>
+        <h1 class="logo-title">CPU Scheduling Visualizer</h1>
+        <p class="logo-tagline">Interactive CPU Process Scheduling Simulator & Analyzer</p>
+      </div>
+    </div>
+    <div class="header-controls">
+      <button class="header-btn" onclick="toggleComparisonMode()" id="btn-toggle-compare">
+        <i class="fa-solid fa-chart-column"></i> Comparison Mode
+      </button>
+      <button class="header-btn" onclick="exportResultsAsJSON()">
+        <i class="fa-solid fa-file-export"></i> Export JSON
+      </button>
+      <button class="header-btn" onclick="window.print()">
+        <i class="fa-solid fa-print"></i> Print Report
+      </button>
+      <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Light/Dark Theme">
+        <i class="fa-solid fa-sun" id="theme-icon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <main>
+    
+    <!-- TOP AREA: PROCESS EDITOR & CONTROLS -->
+    <section class="glass-card editor-layout">
+      
+      <!-- Parameters Sidebar -->
+      <div class="parameters-sidebar">
+        <h2 class="panel-title"><span><i class="fa-solid fa-sliders"></i> Parameters</span></h2>
+        
+        <!-- Algorithm Selector -->
+        <div class="input-group">
+          <label class="input-label" for="select-algo">Scheduling Algorithm</label>
+          <select id="select-algo" class="input-field select-field" onchange="handleAlgorithmChange()">
+            <option value="FCFS">FCFS (First-Come First-Served)</option>
+            <option value="SJF">SJF (Shortest Job First - NP)</option>
+            <option value="Priority">Priority (Non-Preemptive)</option>
+            <option value="SRTF">SRTF (Shortest Remaining Time First - P)</option>
+            <option value="PriorityPreemptive">Priority (Preemptive)</option>
+            <option value="RoundRobin" selected>Round Robin</option>
+          </select>
+        </div>
+
+        <!-- Time Quantum (RR Only) -->
+        <div class="input-group" id="quantum-container">
+          <label class="input-label" for="input-quantum">Time Quantum</label>
+          <input type="number" id="input-quantum" class="input-field" value="2" min="1" max="99" onchange="recalculateSchedule()">
+        </div>
+
+        <!-- Context Switch overhead -->
+        <div class="input-group">
+          <label class="input-label" for="input-cs">Context Switch Time</label>
+          <input type="number" id="input-cs" class="input-field" value="0" min="0" max="10" onchange="recalculateSchedule()">
+        </div>
+      </div>
+
+      <!-- Process Table Editor -->
+      <div class="table-card">
+        <h2 class="panel-title">
+          <span><i class="fa-solid fa-list-ol"></i> Process Queue Editor</span>
+          <span style="font-size:0.75rem; text-transform:none; color:var(--text-muted)">Editable Arrival, Burst, & Priority cells</span>
+        </h2>
+
+        <!-- Process Error Alerts -->
+        <div class="error-banner" id="error-banner">
+          <i class="fa-solid fa-circle-exclamation"></i> <span id="error-text">Arrival times cannot be negative!</span>
+        </div>
+
+        <div class="editor-table-wrapper">
+          <table class="editor-table">
+            <thead>
+              <tr>
+                <th style="width: 15%">Process ID</th>
+                <th style="width: 20%">Arrival Time</th>
+                <th style="width: 20%">Burst Time</th>
+                <th style="width: 20%" id="th-priority">Priority</th>
+                <th style="width: 15%">Color</th>
+                <th style="width: 10%">Action</th>
+              </tr>
+            </thead>
+            <tbody id="editor-table-body">
+              <!-- Dynamically populated rows -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="editor-table-actions">
+          <button class="btn btn-primary" onclick="addNewProcessRow()">
+            <i class="fa-solid fa-plus"></i> Add Process
+          </button>
+          <button class="btn btn-secondary" onclick="loadDefaultExampleDataset()">
+            <i class="fa-solid fa-rotate"></i> Load Default Example
+          </button>
+          <button class="btn btn-secondary" onclick="clearAllProcessRows()">
+            <i class="fa-solid fa-trash-can"></i> Clear All
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- MIDDLE: PLAYBACK CONTROL STEPPER BANNER -->
+    <section class="simulation-control-banner">
+      <div class="banner-status-info">
+        <div class="sim-clock" id="sim-clock-display">Time: 0</div>
+        
+        <div class="sim-active-proc" id="sim-active-proc-display">
+          Status: Idle
+        </div>
+
+        <div class="sim-ready-queue" id="sim-ready-queue-display">
+          Ready Queue: <span class="queue-list">-</span>
+        </div>
+      </div>
+
+      <div class="playback-button-group">
+        <button class="play-btn" onclick="changeSimulationStep(-1)" id="btn-playback-prev" title="Step Backward">
+          <i class="fa-solid fa-backward"></i>
+        </button>
+        
+        <button class="play-btn trigger-play" onclick="togglePlaybackPlay()" id="btn-playback-play" title="Play Simulation">
+          <i class="fa-solid fa-play" id="btn-playback-play-icon"></i>
+        </button>
+        
+        <button class="play-btn" onclick="changeSimulationStep(1)" id="btn-playback-next" title="Step Forward">
+          <i class="fa-solid fa-forward"></i>
+        </button>
+        
+        <button class="play-btn" onclick="resetSimulationPlayback()" id="btn-playback-reset" title="Reset">
+          <i class="fa-solid fa-rotate-left"></i>
+        </button>
+
+        <div class="playback-speed-slider-wrap">
+          <label for="playback-speed-slider">Speed</label>
+          <input type="range" id="playback-speed-slider" class="speed-slider" min="100" max="2000" step="100" value="800" onchange="handleSpeedSliderChange()">
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN GANTT TIMELINE VISUALIZER -->
+    <section class="glass-card gantt-chart-card">
+      <h2 class="panel-title"><span><i class="fa-solid fa-timeline"></i> CPU Allocation Gantt Chart</span></h2>
+      
+      <div class="gantt-timeline-wrapper">
+        <!-- Gantt track and blocks will render here -->
+        <div class="gantt-track" id="gantt-track-timeline">
+          <!-- Dynamically drawn blocks -->
+        </div>
+        
+        <!-- Interactive Current Time sliding line -->
+        <div class="gantt-current-line" id="gantt-current-step-line" style="left: 0%;"></div>
+
+        <!-- Rendered timeline time markers -->
+        <div id="gantt-time-markers-container"></div>
+      </div>
+    </section>
+
+    <!-- DYNAMIC COMPARISON VIEW (Rendered side-by-side Gantt charts) -->
+    <section class="glass-card comparison-section" id="comparison-view-card">
+      <h2 class="panel-title">
+        <span><i class="fa-solid fa-chart-column"></i> Multi-Algorithm Performance Comparison Dashboard</span>
+        <button class="header-btn" onclick="toggleComparisonMode()" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">Close Comparison</button>
+      </h2>
+      <div class="comparison-charts-container" id="comparison-charts-container">
+        <!-- Rendered algorithm comparative rows -->
+      </div>
+    </section>
+
+    <!-- BOTTOM ROW: RESULTS TABLE & STATISTICS -->
+    <section class="results-layout" id="metrics-view-card">
+      
+      <!-- Metrics Calculation Table -->
+      <div class="glass-card" style="display: flex; flex-direction: column; overflow: hidden;">
+        <h2 class="panel-title"><span><i class="fa-solid fa-chart-bar"></i> Scheduling Metrics Table</span></h2>
+        
+        <div class="results-table-wrapper">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>Process ID</th>
+                <th>Arrival Time</th>
+                <th>Burst Time</th>
+                <th id="th-results-priority">Priority</th>
+                <th>Completion Time</th>
+                <th>Turnaround Time</th>
+                <th>Waiting Time</th>
+                <th>Response Time</th>
+              </tr>
+            </thead>
+            <tbody id="results-table-body">
+              <!-- Dynamically populated metrics rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Stats Summary cards -->
+      <div class="glass-card stats-summary-panel">
+        <h2 class="panel-title"><span><i class="fa-solid fa-square-poll-vertical"></i> CPU Performance Metrics</span></h2>
+        
+        <div class="stat-metric-card">
+          <span class="stat-metric-title">Avg Turnaround Time</span>
+          <div class="stat-metric-val" id="stat-avg-tat">-<span class="unit">ms</span></div>
+        </div>
+
+        <div class="stat-metric-card">
+          <span class="stat-metric-title">Avg Waiting Time</span>
+          <div class="stat-metric-val" id="stat-avg-wt">-<span class="unit">ms</span></div>
+        </div>
+
+        <div class="stat-metric-card">
+          <span class="stat-metric-title">Avg Response Time</span>
+          <div class="stat-metric-val" id="stat-avg-rt">-<span class="unit">ms</span></div>
+        </div>
+
+        <div class="stat-metric-card">
+          <span class="stat-metric-title">CPU Utilization</span>
+          <div class="stat-metric-val" id="stat-cpu-util">-<span class="unit">%</span></div>
+        </div>
+
+        <div class="stat-metric-card">
+          <span class="stat-metric-title">Throughput</span>
+          <div class="stat-metric-val" id="stat-throughput">-<span class="unit">proc/sec</span></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- STEP-BY-STEP EXPLANATORY AND READY QUEUE PANEL -->
+    <section class="glass-card stepper-layout" id="stepper-layout-card">
+      
+      <!-- Current Step description -->
+      <div class="stepper-info-box">
+        <div class="step-title" id="lbl-stepper-event-num">Step Event 0</div>
+        <div class="step-log-text" id="lbl-stepper-msg">
+          Click 'Play' or use step controls to see why scheduling choices occur.
+        </div>
+      </div>
+
+      <!-- Stepper History Table Log -->
+      <div class="stepper-history-wrapper">
+        <table class="stepper-log-table">
+          <thead>
+            <tr>
+              <th style="width: 15%">Time</th>
+              <th style="width: 25%">Running</th>
+              <th style="width: 60%">Scheduling Event Details</th>
+            </tr>
+          </thead>
+          <tbody id="stepper-log-table-body">
+            <tr>
+              <td colspan="3" style="text-align: center; color: var(--text-muted);">No steps generated</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <!-- Keyboard Shortcuts legend -->
+    <div class="shortcuts-legend">
+      <span><kbd>Space</kbd> Play/Pause</span>
+      <span><kbd>R</kbd> Reset</span>
+      <span><kbd>→</kbd> Next Step</span>
+      <span><kbd>←</kbd> Prev Step</span>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>CPU Scheduling Algorithm Visualizer | Designed as a premium interactive tool for Operating Systems concepts.</p>
+  </footer>
+
+  <!-- JAVASCRIPT SIMULATOR LOGIC -->
+  <script>
+    // -------------------------------------------------------------
+    // 1. DATA STATE & PALETTES
+    // -------------------------------------------------------------
+    const PREDEFINED_COLORS = [
+      "#38bdf8", // Neon Blue
+      "#c084fc", // Purple
+      "#2dd4bf", // Teal
+      "#fbbf24", // Amber
+      "#f87171", // Red
+      "#a7f3d0", // Light green
+      "#f472b6", // Pink
+      "#fb7185", // Rose
+      "#fb923c", // Orange
+      "#818cf8"  // Indigo
+    ];
+
+    let state = {
+      processes: [], // User process database: { id, arrivalTime, burstTime, priority, color }
+      
+      algorithm: "RoundRobin",
+      quantum: 2,
+      csTime: 0,
+      
+      // Active schedule results
+      ganttTimeline: [],       // Array of Gantt blocks: { pid, start, end, type: 'process'|'idle'|'context-switch' }
+      metricsMap: {},          // Map of pid -> { ct, tat, wt, rt }
+      simulationHistory: [],   // Step-by-step history: { time, runningPid, readyQueue, remainingTimes, description }
+      
+      // Playback simulation counters
+      currentPlaybackTime: 0,
+      playbackHistoryIndex: 0,
+      isAnimating: false,
+      playbackIntervalId: null,
+      playbackSpeedMs: 800,
+      
+      // View settings
+      isComparisonMode: false,
+      isDarkMode: true,
+      isValid: true,
+      errorMsg: ""
+    };
+
+    // -------------------------------------------------------------
+    // 2. DOM REFERENCES
+    // -------------------------------------------------------------
+    const elAlgoSelector = document.getElementById("select-algo");
+    const elQuantumContainer = document.getElementById("quantum-container");
+    const elQuantumInput = document.getElementById("input-quantum");
+    const elCSInput = document.getElementById("input-cs");
+    const elEditorTableBody = document.getElementById("editor-table-body");
+    const elErrorBanner = document.getElementById("error-banner");
+    const elErrorText = document.getElementById("error-text");
+
+    // Playback labels
+    const elSimClock = document.getElementById("sim-clock-display");
+    const elSimActiveProc = document.getElementById("sim-active-proc-display");
+    const elSimReadyQueue = document.getElementById("sim-ready-queue-display");
+    const elBtnPlayIcon = document.getElementById("btn-playback-play-icon");
+    const elBtnPlay = document.getElementById("btn-playback-play");
+    const elSpeedSlider = document.getElementById("playback-speed-slider");
+
+    // Timeline elements
+    const elGanttTrack = document.getElementById("gantt-track-timeline");
+    const elGanttCurrentLine = document.getElementById("gantt-current-step-line");
+    const elGanttMarkersContainer = document.getElementById("gantt-time-markers-container");
+
+    // Metrics table
+    const elResultsTableBody = document.getElementById("results-table-body");
+    
+    // Stats summaries
+    const elStatAvgTAT = document.getElementById("stat-avg-tat");
+    const elStatAvgWT = document.getElementById("stat-avg-wt");
+    const elStatAvgRT = document.getElementById("stat-avg-rt");
+    const elStatCPUUtil = document.getElementById("stat-cpu-util");
+    const elStatThroughput = document.getElementById("stat-throughput");
+
+    // Stepper
+    const elLblStepperEvent = document.getElementById("lbl-stepper-event-num");
+    const elLblStepperMsg = document.getElementById("lbl-stepper-msg");
+    const elStepperLogBody = document.getElementById("stepper-log-table-body");
+
+    // Comparison view
+    const elComparisonCard = document.getElementById("comparison-view-card");
+    const elComparisonContainer = document.getElementById("comparison-charts-container");
+
+    // Keyboard bindings listener
+    window.addEventListener("DOMContentLoaded", () => {
+      initTheme();
+      loadDefaultExampleDataset();
+      setupKeyboardListeners();
+    });
+
+    function setupKeyboardListeners() {
+      window.addEventListener("keydown", (e) => {
+        // Ignore key events if user is typing in form input elements
+        if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+          return;
+        }
+
+        if (e.code === "Space") {
+          e.preventDefault();
+          togglePlaybackPlay();
+        } else if (e.key === "r" || e.key === "R") {
+          resetSimulationPlayback();
+        } else if (e.key === "ArrowRight") {
+          changeSimulationStep(1);
+        } else if (e.key === "ArrowLeft") {
+          changeSimulationStep(-1);
+        }
+      });
+    }
+
+    // -------------------------------------------------------------
+    // 3. PROCESS DATA WRAPPERS & EVENT HANDLERS
+    // -------------------------------------------------------------
+    function handleAlgorithmChange() {
+      state.algorithm = elAlgoSelector.value;
+      
+      // Hide/Show quantum field based on RR algorithm choice
+      if (state.algorithm === "RoundRobin") {
+        elQuantumContainer.style.display = "flex";
+      } else {
+        elQuantumContainer.style.display = "none";
+      }
+
+      // Hide/Show priority columns in tables dynamically
+      const isPriorityAlgo = ["Priority", "PriorityPreemptive"].includes(state.algorithm);
+      document.getElementById("th-priority").style.display = isPriorityAlgo ? "table-cell" : "none";
+      document.getElementById("th-results-priority").style.display = isPriorityAlgo ? "table-cell" : "none";
+
+      recalculateSchedule();
+    }
+
+    function loadDefaultExampleDataset() {
+      state.processes = [
+        { id: "P1", arrivalTime: 0, burstTime: 8, priority: 3, color: PREDEFINED_COLORS[0] },
+        { id: "P2", arrivalTime: 1, burstTime: 4, priority: 1, color: PREDEFINED_COLORS[1] },
+        { id: "P3", arrivalTime: 2, burstTime: 9, priority: 4, color: PREDEFINED_COLORS[2] },
+        { id: "P4", arrivalTime: 3, burstTime: 5, priority: 2, color: PREDEFINED_COLORS[3] }
+      ];
+
+      renderProcessTable();
+      handleAlgorithmChange();
+    }
+
+    function addNewProcessRow() {
+      const nextIndex = state.processes.length + 1;
+      
+      // Find unused color
+      const color = PREDEFINED_COLORS[(nextIndex - 1) % PREDEFINED_COLORS.length];
+      const p = {
+        id: `P${nextIndex}`,
+        arrivalTime: 0,
+        burstTime: 5,
+        priority: 3,
+        color: color
+      };
+
+      state.processes.push(p);
+      renderProcessTable();
+      recalculateSchedule();
+    }
+
+    function renderProcessTable() {
+      elEditorTableBody.innerHTML = "";
+      const isPriorityAlgo = ["Priority", "PriorityPreemptive"].includes(state.algorithm);
+
+      state.processes.forEach((p, idx) => {
+        const row = document.createElement("tr");
+
+        // Process ID Cell
+        const tdId = document.createElement("td");
+        tdId.className = "proc-id-cell";
+        tdId.innerHTML = `<span class="proc-dot" style="background-color: ${p.color}"></span>${p.id}`;
+        row.appendChild(tdId);
+
+        // Arrival Time Input
+        const tdArrival = document.createElement("td");
+        tdArrival.innerHTML = `
+          <input type="number" value="${p.arrivalTime}" min="0" max="99" 
+                 onchange="updateProcessAttribute('${p.id}', 'arrivalTime', this.value)">
+        `;
+        row.appendChild(tdArrival);
+
+        // Burst Time Input
+        const tdBurst = document.createElement("td");
+        tdBurst.innerHTML = `
+          <input type="number" value="${p.burstTime}" min="1" max="99" 
+                 onchange="updateProcessAttribute('${p.id}', 'burstTime', this.value)">
+        `;
+        row.appendChild(tdBurst);
+
+        // Priority Input (conditionally toggled display in CSS/JS)
+        const tdPriority = document.createElement("td");
+        tdPriority.style.display = isPriorityAlgo ? "table-cell" : "none";
+        tdPriority.innerHTML = `
+          <input type="number" value="${p.priority}" min="1" max="99" 
+                 onchange="updateProcessAttribute('${p.id}', 'priority', this.value)">
+        `;
+        row.appendChild(tdPriority);
+
+        // Color Picker wrap
+        const tdColor = document.createElement("td");
+        tdColor.innerHTML = `
+          <div class="color-picker-wrap">
+            <span class="proc-dot" id="dot-picker-${p.id}" style="background-color: ${p.color}; margin-right: 0; cursor: pointer;"></span>
+            <input type="color" value="${p.color}" onchange="updateProcessColor('${p.id}', this.value)">
+          </div>
+        `;
+        row.appendChild(tdColor);
+
+        // Action Delete Cell
+        const tdAction = document.createElement("td");
+        tdAction.innerHTML = `
+          <button class="btn-delete-row" onclick="removeProcessRow('${p.id}')">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        `;
+        row.appendChild(tdAction);
+
+        elEditorTableBody.appendChild(row);
+      });
+    }
+
+    function removeProcessRow(pid) {
+      state.processes = state.processes.filter(p => p.id !== pid);
+      
+      // Auto rekey process IDs for clean list P1, P2...
+      state.processes.forEach((p, idx) => {
+        p.id = `P${idx + 1}`;
+      });
+
+      renderProcessTable();
+      recalculateSchedule();
+    }
+
+    function clearAllProcessRows() {
+      state.processes = [];
+      renderProcessTable();
+      recalculateSchedule();
+    }
+
+    function updateProcessAttribute(pid, attr, value) {
+      const parsed = parseInt(value, 10);
+      const p = state.processes.find(x => x.id === pid);
+      
+      if (p) {
+        p[attr] = isNaN(parsed) ? 0 : parsed;
+      }
+      recalculateSchedule();
+    }
+
+    function updateProcessColor(pid, val) {
+      const p = state.processes.find(x => x.id === pid);
+      if (p) {
+        p.color = val;
+        document.getElementById(`dot-picker-${pid}`).style.backgroundColor = val;
+      }
+      renderProcessTable();
+      recalculateSchedule();
+    }
+
+    // -------------------------------------------------------------
+    // 4. CORE CPU SCHEDULING SOLVERS
+    // -------------------------------------------------------------
+    function recalculateSchedule() {
+      // 1. Sync parameter configuration values
+      state.quantum = parseInt(elQuantumInput.value, 10) || 2;
+      state.csTime = parseInt(elCSInput.value, 10) || 0;
+      
+      if (isNaN(state.quantum) || state.quantum < 1) state.quantum = 1;
+      if (isNaN(state.csTime) || state.csTime < 0) state.csTime = 0;
+
+      // 2. Validate process list inputs
+      validateProcessDataset();
+      if (!state.isValid) return;
+
+      if (state.processes.length === 0) {
+        clearVisualOutputs();
+        return;
+      }
+
+      // 3. Compute scheduling based on selected algorithm
+      const solverResult = solveAlgorithm(state.algorithm, state.processes, state.quantum, state.csTime);
+      state.ganttTimeline = solverResult.gantt;
+      state.metricsMap = solverResult.metrics;
+      state.simulationHistory = solverResult.history;
+
+      // 4. Render main Gantt chart and outputs
+      renderSimulationOutputs();
+      resetSimulationPlayback();
+
+      // 5. Re-render comparison dashboard if active
+      if (state.isComparisonMode) {
+        renderComparisonDashboard();
+      }
+    }
+
+    function validateProcessDataset() {
+      let valid = true;
+      let msg = "";
+
+      elErrorBanner.style.display = "none";
+
+      for (let p of state.processes) {
+        if (p.arrivalTime < 0) {
+          valid = false;
+          msg = "Arrival time cannot be negative!";
+        }
+        if (p.burstTime <= 0) {
+          valid = false;
+          msg = "Burst time must be greater than 0!";
+        }
+        if (p.priority < 1) {
+          valid = false;
+          msg = "Priority must be a positive integer (>= 1)!";
+        }
+      }
+
+      state.isValid = valid;
+      state.errorMsg = msg;
+
+      if (!valid) {
+        elErrorBanner.style.display = "flex";
+        elErrorText.textContent = msg;
+        clearVisualOutputs();
+      }
+    }
+
+    function clearVisualOutputs() {
+      elGanttTrack.innerHTML = "";
+      elGanttMarkersContainer.innerHTML = "";
+      elResultsTableBody.innerHTML = `
+        <tr>
+          <td colspan="8" style="text-align: center; color: var(--text-muted);">No process details</td>
+        </tr>
+      `;
+      elStatAvgTAT.innerHTML = "-<span class='unit'>ms</span>";
+      elStatAvgWT.innerHTML = "-<span class='unit'>ms</span>";
+      elStatAvgRT.innerHTML = "-<span class='unit'>ms</span>";
+      elStatCPUUtil.innerHTML = "-<span class='unit'>%</span>";
+      elStatThroughput.innerHTML = "-<span class='unit'>proc/s</span>";
+      elStepperLogBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted);">No steps generated</td></tr>`;
+      elSimClock.textContent = "Time: 0";
+      elSimActiveProc.textContent = "Status: Idle";
+      elSimReadyQueue.innerHTML = "Ready Queue: <span class='queue-list'>-</span>";
+    }
+
+    function solveAlgorithm(algo, processes, quantum, csTime) {
+      // Create copies to work with
+      const list = processes.map(p => ({
+        id: p.id,
+        arrivalTime: p.arrivalTime,
+        burstTime: p.burstTime,
+        priority: p.priority,
+        color: p.color,
+        remainingTime: p.burstTime,
+        firstResponseTime: -1,
+        completionTime: 0
+      }));
+
+      // Predefined results container
+      const gantt = [];
+      const history = [];
+
+      // Sort criteria utility helper
+      const sortArrival = (a, b) => {
+        if (a.arrivalTime !== b.arrivalTime) return a.arrivalTime - b.arrivalTime;
+        return a.id.localeCompare(b.id, undefined, { numeric: true });
+      };
+
+      let time = 0;
+      let completedCount = 0;
+      let lastActivePid = null;
+
+      // Add a context switch block helper
+      const applyContextSwitch = (fromPid, toPid) => {
+        if (csTime > 0 && fromPid !== null && fromPid !== toPid) {
+          gantt.push({ pid: "CS", start: time, end: time + csTime, type: "context-switch" });
+          
+          // Log context switch history frames
+          for (let csT = 0; csT < csTime; csT++) {
+            history.push({
+              time: time,
+              runningPid: "CS",
+              readyQueue: getReadyQueueStatus(list, time, toPid),
+              remainingTimes: getRemainingTimes(list),
+              description: `Context switch overhead: saving state of ${fromPid}, loading ${toPid}`
+            });
+            time++;
+          }
+        }
+      };
+
+      const getReadyQueueStatus = (procs, currTime, excludePid) => {
+        return procs
+          .filter(p => p.arrivalTime <= currTime && p.remainingTime > 0 && p.id !== excludePid)
+          .map(p => p.id);
+      };
+
+      const getRemainingTimes = (procs) => {
+        const obj = {};
+        procs.forEach(p => obj[p.id] = p.remainingTime);
+        return obj;
+      };
+
+      // -------------------------------------------------------------
+      // SOLVER BRANCHES
+      // -------------------------------------------------------------
+      if (algo === "FCFS") {
+        const sorted = [...list].sort(sortArrival);
+        
+        sorted.forEach(p => {
+          if (time < p.arrivalTime) {
+            // Idle CPU
+            const startIdle = time;
+            const endIdle = p.arrivalTime;
+            gantt.push({ pid: "IDLE", start: startIdle, end: endIdle, type: "idle" });
+            
+            for (let t = startIdle; t < endIdle; t++) {
+              history.push({
+                time: t,
+                runningPid: "IDLE",
+                readyQueue: [],
+                remainingTimes: getRemainingTimes(list),
+                description: "CPU is Idle: waiting for next process arrival"
+              });
+            }
+            time = p.arrivalTime;
+          }
+
+          applyContextSwitch(lastActivePid, p.id);
+
+          // Execute
+          p.firstResponseTime = time;
+          gantt.push({ pid: p.id, start: time, end: time + p.burstTime, type: "process" });
+          
+          for (let t = 0; t < p.burstTime; t++) {
+            history.push({
+              time: time,
+              runningPid: p.id,
+              readyQueue: getReadyQueueStatus(list, time, p.id).sort((a,b) => {
+                const pa = list.find(x => x.id === a);
+                const pb = list.find(x => x.id === b);
+                return sortArrival(pa, pb);
+              }),
+              remainingTimes: getRemainingTimes(list),
+              description: t === 0 ? `Process ${p.id} starts executing` : `Process ${p.id} continues execution`
+            });
+            p.remainingTime--;
+            time++;
+          }
+
+          p.completionTime = time;
+          lastActivePid = p.id;
+        });
+
+      } else if (algo === "SJF") {
+        // Non-Preemptive SJF
+        while (completedCount < list.length) {
+          const arrived = list.filter(p => p.arrivalTime <= time && p.remainingTime > 0);
+
+          if (arrived.length === 0) {
+            // Idle
+            history.push({
+              time: time,
+              runningPid: "IDLE",
+              readyQueue: [],
+              remainingTimes: getRemainingTimes(list),
+              description: "CPU is Idle: no processes arrived yet"
+            });
+            gantt.push({ pid: "IDLE", start: time, end: time + 1, type: "idle" });
+            time++;
+            continue;
+          }
+
+          // Select shortest job
+          arrived.sort((a, b) => {
+            if (a.burstTime !== b.burstTime) return a.burstTime - b.burstTime;
+            return sortArrival(a, b);
+          });
+
+          const p = arrived[0];
+          applyContextSwitch(lastActivePid, p.id);
+
+          p.firstResponseTime = time;
+          gantt.push({ pid: p.id, start: time, end: time + p.burstTime, type: "process" });
+
+          for (let t = 0; t < p.burstTime; t++) {
+            history.push({
+              time: time,
+              runningPid: p.id,
+              readyQueue: getReadyQueueStatus(list, time, p.id),
+              remainingTimes: getRemainingTimes(list),
+              description: t === 0 ? `Process ${p.id} starts executing (Shortest Burst)` : `Process ${p.id} continues execution`
+            });
+            p.remainingTime--;
+            time++;
+          }
+
+          p.completionTime = time;
+          lastActivePid = p.id;
+          completedCount++;
+        }
+
+      } else if (algo === "Priority") {
+        // Non-Preemptive Priority
+        while (completedCount < list.length) {
+          const arrived = list.filter(p => p.arrivalTime <= time && p.remainingTime > 0);
+
+          if (arrived.length === 0) {
+            history.push({
+              time: time,
+              runningPid: "IDLE",
+              readyQueue: [],
+              remainingTimes: getRemainingTimes(list),
+              description: "CPU is Idle: waiting for processes"
+            });
+            gantt.push({ pid: "IDLE", start: time, end: time + 1, type: "idle" });
+            time++;
+            continue;
+          }
+
+          // Select highest priority (lowest Priority number)
+          arrived.sort((a, b) => {
+            if (a.priority !== b.priority) return a.priority - b.priority;
+            return sortArrival(a, b);
+          });
+
+          const p = arrived[0];
+          applyContextSwitch(lastActivePid, p.id);
+
+          p.firstResponseTime = time;
+          gantt.push({ pid: p.id, start: time, end: time + p.burstTime, type: "process" });
+
+          for (let t = 0; t < p.burstTime; t++) {
+            history.push({
+              time: time,
+              runningPid: p.id,
+              readyQueue: getReadyQueueStatus(list, time, p.id),
+              remainingTimes: getRemainingTimes(list),
+              description: t === 0 ? `Process ${p.id} starts executing (Highest Priority: ${p.priority})` : `Process ${p.id} continues execution`
+            });
+            p.remainingTime--;
+            time++;
+          }
+
+          p.completionTime = time;
+          lastActivePid = p.id;
+          completedCount++;
+        }
+
+      } else if (algo === "SRTF") {
+        // Preemptive SJF
+        let activeProcess = null;
+
+        while (completedCount < list.length) {
+          const arrived = list.filter(p => p.arrivalTime <= time && p.remainingTime > 0);
+
+          if (arrived.length === 0) {
+            if (activeProcess !== null) {
+              // Should not happen unless remainingTime tracking bugged, but for safety
+              activeProcess = null;
+            }
+            history.push({
+              time: time,
+              runningPid: "IDLE",
+              readyQueue: [],
+              remainingTimes: getRemainingTimes(list),
+              description: "CPU is Idle: no active process"
+            });
+            gantt.push({ pid: "IDLE", start: time, end: time + 1, type: "idle" });
+            time++;
+            continue;
+          }
+
+          // Sort arrived by remainingTime ascending
+          arrived.sort((a, b) => {
+            if (a.remainingTime !== b.remainingTime) return a.remainingTime - b.remainingTime;
+            return sortArrival(a, b);
+          });
+
+          const p = arrived[0];
+
+          if (activeProcess !== p) {
+            applyContextSwitch(lastActivePid, p.id);
+            activeProcess = p;
+            lastActivePid = p.id;
+            
+            if (p.firstResponseTime === -1) {
+              p.firstResponseTime = time;
+            }
+            
+            // Add block to Gantt
+            const lastBlock = gantt[gantt.length - 1];
+            if (lastBlock && lastBlock.pid === p.id && lastBlock.type === "process") {
+              // Continue block
+            } else {
+              gantt.push({ pid: p.id, start: time, end: time, type: "process" });
+            }
+          }
+
+          // Update Gantt block end
+          const currBlock = gantt[gantt.length - 1];
+          if (currBlock && currBlock.pid === p.id) {
+            currBlock.end = time + 1;
+          }
+
+          history.push({
+            time: time,
+            runningPid: p.id,
+            readyQueue: getReadyQueueStatus(list, time, p.id).sort((a,b) => {
+              const pa = list.find(x => x.id === a);
+              const pb = list.find(x => x.id === b);
+              if (pa.remainingTime !== pb.remainingTime) return pa.remainingTime - pb.remainingTime;
+              return sortArrival(pa, pb);
+            }),
+            remainingTimes: getRemainingTimes(list),
+            description: `Executing P${p.id}: remaining burst = ${p.remainingTime}`
+          });
+
+          p.remainingTime--;
+          time++;
+
+          if (p.remainingTime === 0) {
+            p.completionTime = time;
+            completedCount++;
+            activeProcess = null;
+          }
+        }
+
+      } else if (algo === "PriorityPreemptive") {
+        // Preemptive Priority
+        let activeProcess = null;
+
+        while (completedCount < list.length) {
+          const arrived = list.filter(p => p.arrivalTime <= time && p.remainingTime > 0);
+
+          if (arrived.length === 0) {
+            activeProcess = null;
+            history.push({
+              time: time,
+              runningPid: "IDLE",
+              readyQueue: [],
+              remainingTimes: getRemainingTimes(list),
+              description: "CPU is Idle: waiting for arrivals"
+            });
+            gantt.push({ pid: "IDLE", start: time, end: time + 1, type: "idle" });
+            time++;
+            continue;
+          }
+
+          // Sort by priority ascending (lowest number)
+          arrived.sort((a, b) => {
+            if (a.priority !== b.priority) return a.priority - b.priority;
+            return sortArrival(a, b);
+          });
+
+          const p = arrived[0];
+
+          if (activeProcess !== p) {
+            applyContextSwitch(lastActivePid, p.id);
+            activeProcess = p;
+            lastActivePid = p.id;
+            
+            if (p.firstResponseTime === -1) {
+              p.firstResponseTime = time;
+            }
+            
+            const lastBlock = gantt[gantt.length - 1];
+            if (lastBlock && lastBlock.pid === p.id && lastBlock.type === "process") {
+              // Continue
+            } else {
+              gantt.push({ pid: p.id, start: time, end: time, type: "process" });
+            }
+          }
+
+          // Update block end
+          const currBlock = gantt[gantt.length - 1];
+          if (currBlock && currBlock.pid === p.id) {
+            currBlock.end = time + 1;
+          }
+
+          history.push({
+            time: time,
+            runningPid: p.id,
+            readyQueue: getReadyQueueStatus(list, time, p.id).sort((a,b) => {
+              const pa = list.find(x => x.id === a);
+              const pb = list.find(x => x.id === b);
+              if (pa.priority !== pb.priority) return pa.priority - pb.priority;
+              return sortArrival(pa, pb);
+            }),
+            remainingTimes: getRemainingTimes(list),
+            description: `Executing P${p.id} (Priority: ${p.priority}): remaining burst = ${p.remainingTime}`
+          });
+
+          p.remainingTime--;
+          time++;
+
+          if (p.remainingTime === 0) {
+            p.completionTime = time;
+            completedCount++;
+            activeProcess = null;
+          }
+        }
+
+      } else if (algo === "RoundRobin") {
+        const readyQueue = [];
+        const arrivedPids = new Set();
+
+        const checkArrivals = (currTime) => {
+          const newlyArrived = list
+            .filter(p => p.arrivalTime <= currTime && p.remainingTime > 0 && !arrivedPids.has(p.id))
+            .sort(sortArrival);
+          
+          newlyArrived.forEach(p => {
+            readyQueue.push(p.id);
+            arrivedPids.add(p.id);
+          });
+        };
+
+        // Initialize at 0
+        checkArrivals(0);
+
+        while (completedCount < list.length) {
+          if (readyQueue.length === 0) {
+            // Find next arrival time
+            const nextArrList = list.filter(p => p.remainingTime > 0 && !arrivedPids.has(p.id));
+            if (nextArrList.length > 0) {
+              const nextTime = Math.min(...nextArrList.map(p => p.arrivalTime));
+              
+              // Draw Idle block
+              gantt.push({ pid: "IDLE", start: time, end: nextTime, type: "idle" });
+              for (let t = time; t < nextTime; t++) {
+                history.push({
+                  time: t,
+                  runningPid: "IDLE",
+                  readyQueue: [],
+                  remainingTimes: getRemainingTimes(list),
+                  description: "CPU is Idle: ready queue is empty"
+                });
+              }
+              time = nextTime;
+              checkArrivals(time);
+            } else {
+              // Wait for completion (this block is just in case, but completedCount check will handle)
+              break;
+            }
+          }
+
+          const pid = readyQueue.shift();
+          const p = list.find(x => x.id === pid);
+
+          applyContextSwitch(lastActivePid, p.id);
+          
+          if (p.firstResponseTime === -1) {
+            p.firstResponseTime = time;
+          }
+
+          const runtime = Math.min(quantum, p.remainingTime);
+          gantt.push({ pid: p.id, start: time, end: time + runtime, type: "process" });
+
+          for (let r = 0; r < runtime; r++) {
+            // Clock tick
+            history.push({
+              time: time,
+              runningPid: p.id,
+              readyQueue: [...readyQueue],
+              remainingTimes: getRemainingTimes(list),
+              description: r === 0 ? `Process P${p.id} allocated CPU for Quantum interval` : `Process P${p.id} executing`
+            });
+            p.remainingTime--;
+            time++;
+
+            // Check arrivals during execution
+            checkArrivals(time);
+          }
+
+          lastActivePid = p.id;
+
+          if (p.remainingTime === 0) {
+            p.completionTime = time;
+            completedCount++;
+          } else {
+            // Re-queue process
+            readyQueue.push(p.id);
+          }
+        }
+      }
+
+      // Add final frame to history list for full visual completion state
+      history.push({
+        time: time,
+        runningPid: "DONE",
+        readyQueue: [],
+        remainingTimes: getRemainingTimes(list),
+        description: "All processes completed scheduling execution!"
+      });
+
+      // Calculate final metrics map
+      const metrics = {};
+      processes.forEach(p => {
+        const item = list.find(x => x.id === p.id);
+        const ct = item.completionTime;
+        const tat = ct - p.arrivalTime;
+        const wt = tat - p.burstTime;
+        const rt = item.firstResponseTime - p.arrivalTime;
+
+        metrics[p.id] = { ct, tat, wt, rt };
+      });
+
+      return { gantt, metrics, history };
+    }
+
+    // -------------------------------------------------------------
+    // 5. RENDERING DYNAMIC LAYOUT OUTPUTS
+    // -------------------------------------------------------------
+    function renderSimulationOutputs() {
+      // 1. GANTT CHART DRAWING
+      elGanttTrack.innerHTML = "";
+      elGanttMarkersContainer.innerHTML = "";
+      
+      const totalTime = state.simulationHistory[state.simulationHistory.length - 1].time;
+      
+      state.ganttTimeline.forEach(block => {
+        const widthPct = ((block.end - block.start) / totalTime) * 100;
+        
+        const elBlock = document.createElement("div");
+        elBlock.className = "gantt-block";
+        elBlock.style.width = `${widthPct}%`;
+
+        // Color coding
+        if (block.type === "idle") {
+          elBlock.classList.add("gantt-idle");
+          elBlock.textContent = "Idle";
+        } else if (block.type === "context-switch") {
+          elBlock.classList.add("gantt-cs");
+          elBlock.textContent = "CS";
+        } else {
+          const proc = state.processes.find(p => p.id === block.pid);
+          elBlock.style.backgroundColor = proc ? proc.color : "#64748b";
+          elBlock.textContent = block.pid;
+        }
+
+        // Add tooltip
+        const tooltip = document.createElement("span");
+        tooltip.className = "gantt-tooltip";
+        tooltip.innerHTML = `
+          <strong>${block.type === "idle" ? "CPU Idle" : block.type === "context-switch" ? "Context Switch Overhead" : "Process: " + block.pid}</strong><br>
+          Start: ${block.start} | End: ${block.end} | Duration: ${block.end - block.start}
+        `;
+        elBlock.appendChild(tooltip);
+
+        elGanttTrack.appendChild(elBlock);
+      });
+
+      // Draw Gantt time markers at regular intervals
+      let markInterval = 1;
+      if (totalTime > 40) markInterval = 5;
+      if (totalTime > 100) markInterval = 10;
+      if (totalTime > 250) markInterval = 25;
+
+      for (let i = 0; i <= totalTime; i += markInterval) {
+        const pct = (i / totalTime) * 100;
+        
+        const marker = document.createElement("div");
+        marker.className = "gantt-time-marker";
+        marker.style.left = `${pct}%`;
+        marker.textContent = i;
+        
+        elGanttMarkersContainer.appendChild(marker);
+      }
+
+      // Add final marker if not exact interval
+      if (totalTime % markInterval !== 0) {
+        const marker = document.createElement("div");
+        marker.className = "gantt-time-marker";
+        marker.style.left = "100%";
+        marker.textContent = totalTime;
+        elGanttMarkersContainer.appendChild(marker);
+      }
+
+      // 2. METRICS TABLE DRAWING
+      elResultsTableBody.innerHTML = "";
+      const isPriorityAlgo = ["Priority", "PriorityPreemptive"].includes(state.algorithm);
+
+      let sumTAT = 0;
+      let sumWT = 0;
+      let sumRT = 0;
+      let activeBurstTime = 0;
+
+      state.processes.forEach(p => {
+        const m = state.metricsMap[p.id];
+        
+        sumTAT += m.tat;
+        sumWT += m.wt;
+        sumRT += m.rt;
+        activeBurstTime += p.burstTime;
+
+        const tr = document.createElement("tr");
+        tr.id = `result-row-${p.id}`;
+
+        const tdId = document.createElement("td");
+        tdId.className = "proc-id-cell";
+        tdId.innerHTML = `<span class="proc-dot" style="background-color: ${p.color}"></span>${p.id}`;
+        tr.appendChild(tdId);
+
+        // Inputs
+        tr.innerHTML += `
+          <td>${p.arrivalTime}</td>
+          <td>${p.burstTime}</td>
+          ${isPriorityAlgo ? `<td>${p.priority}</td>` : ""}
+          <td>${m.ct}</td>
+          <td>${m.tat}</td>
+          <td>${m.wt}</td>
+          <td>${m.rt}</td>
+        `;
+
+        elResultsTableBody.appendChild(tr);
+      });
+
+      // 3. STATS CARD CALCS
+      const numProcs = state.processes.length;
+      
+      const avgTAT = (sumTAT / numProcs).toFixed(2);
+      const avgWT = (sumWT / numProcs).toFixed(2);
+      const avgRT = (sumRT / numProcs).toFixed(2);
+      
+      const cpuUtil = ((activeBurstTime / totalTime) * 100).toFixed(1);
+      const throughput = (numProcs / totalTime).toFixed(3);
+
+      elStatAvgTAT.innerHTML = `${avgTAT}<span class="unit">ms</span>`;
+      elStatAvgWT.innerHTML = `${avgWT}<span class="unit">ms</span>`;
+      elStatAvgRT.innerHTML = `${avgRT}<span class="unit">ms</span>`;
+      elStatCPUUtil.innerHTML = `${cpuUtil}<span class="unit">%</span>`;
+      elStatThroughput.innerHTML = `${throughput}<span class="unit">proc/s</span>`;
+
+      // 4. STEPPER TRACE LOG TABLE DRAWING
+      elStepperLogBody.innerHTML = "";
+      
+      state.simulationHistory.forEach((frame, idx) => {
+        const row = document.createElement("tr");
+        row.id = `stepper-row-${idx}`;
+
+        const tdTime = document.createElement("td");
+        tdTime.textContent = frame.time;
+        tdTime.style.fontFamily = "'JetBrains Mono', monospace";
+        tdTime.style.fontWeight = "700";
+
+        const tdRunning = document.createElement("td");
+        if (frame.runningPid === "IDLE") {
+          tdRunning.innerHTML = `<span style="color:var(--text-muted); font-style:italic">Idle</span>`;
+        } else if (frame.runningPid === "CS") {
+          tdRunning.innerHTML = `<span style="color:var(--accent-danger); font-weight:700">Context Switch</span>`;
+        } else if (frame.runningPid === "DONE") {
+          tdRunning.innerHTML = `<span style="color:var(--accent-success); font-weight:700">Completed</span>`;
+        } else {
+          const proc = state.processes.find(x => x.id === frame.runningPid);
+          const color = proc ? proc.color : "var(--text-main)";
+          tdRunning.innerHTML = `<span style="color:${color}; font-weight:700">${frame.runningPid}</span>`;
+        }
+
+        const tdDesc = document.createElement("td");
+        tdDesc.textContent = frame.description;
+
+        row.appendChild(tdTime);
+        row.appendChild(tdRunning);
+        row.appendChild(tdDesc);
+
+        elStepperLogBody.appendChild(row);
+      });
+    }
+
+    // -------------------------------------------------------------
+    // 6. SIMULATION ANIMATOR / STEPPER
+    // -------------------------------------------------------------
+    function resetSimulationPlayback() {
+      if (state.isAnimating) pausePlayback();
+      
+      state.playbackHistoryIndex = 0;
+      updateSimulationFrameUI();
+    }
+
+    function togglePlaybackPlay() {
+      if (state.isAnimating) {
+        pausePlayback();
+      } else {
+        startPlayback();
+      }
+    }
+
+    function startPlayback() {
+      if (state.simulationHistory.length === 0) return;
+
+      // Wrap around if at end
+      if (state.playbackHistoryIndex >= state.simulationHistory.length - 1) {
+        state.playbackHistoryIndex = 0;
+      }
+
+      state.isAnimating = true;
+      elBtnPlayIcon.className = "fa-solid fa-pause";
+      elBtnPlay.classList.add("playing");
+
+      state.playbackIntervalId = setInterval(() => {
+        if (state.playbackHistoryIndex < state.simulationHistory.length - 1) {
+          state.playbackHistoryIndex++;
+          updateSimulationFrameUI();
+        } else {
+          pausePlayback();
+        }
+      }, state.playbackSpeedMs);
+    }
+
+    function pausePlayback() {
+      state.isAnimating = false;
+      elBtnPlayIcon.className = "fa-solid fa-play";
+      elBtnPlay.classList.remove("playing");
+      if (state.playbackIntervalId) {
+        clearInterval(state.playbackIntervalId);
+      }
+    }
+
+    function changeSimulationStep(delta) {
+      if (state.isAnimating) pausePlayback();
+
+      const newIdx = state.playbackHistoryIndex + delta;
+      if (newIdx >= 0 && newIdx < state.simulationHistory.length) {
+        state.playbackHistoryIndex = newIdx;
+        updateSimulationFrameUI();
+      }
+    }
+
+    function handleSpeedSliderChange() {
+      // Speed slider is mapped to interval duration ms, but inverted so higher = faster
+      // Let's invert slider: slider min=100 (fast), max=2000 (slow)
+      state.playbackSpeedMs = parseInt(elSpeedSlider.value, 10);
+      if (state.isAnimating) {
+        pausePlayback();
+        startPlayback();
+      }
+    }
+
+    function updateSimulationFrameUI() {
+      const history = state.simulationHistory;
+      if (history.length === 0) return;
+
+      const idx = state.playbackHistoryIndex;
+      const frame = history[idx];
+      const totalTime = history[history.length - 1].time;
+
+      // 1. Update clock banner labels
+      elSimClock.textContent = `Time: ${frame.time}`;
+      
+      if (frame.runningPid === "IDLE") {
+        elSimActiveProc.innerHTML = `CPU Status: <span class="proc-tag" style="background:rgba(255,255,255,0.08); color:var(--text-muted)">IDLE</span>`;
+      } else if (frame.runningPid === "CS") {
+        elSimActiveProc.innerHTML = `CPU Status: <span class="proc-tag" style="background:rgba(248,113,113,0.15); color:var(--accent-danger)">CONTEXT SWITCH</span>`;
+      } else if (frame.runningPid === "DONE") {
+        elSimActiveProc.innerHTML = `CPU Status: <span class="proc-tag" style="background:rgba(45,212,191,0.15); color:var(--accent-success)">COMPLETED</span>`;
+      } else {
+        const proc = state.processes.find(x => x.id === frame.runningPid);
+        const color = proc ? proc.color : "var(--text-muted)";
+        elSimActiveProc.innerHTML = `CPU Status: Running <span class="proc-tag" style="background:${color}30; color:${color}">${frame.runningPid}</span>`;
+      }
+
+      // Ready queue lists
+      const qText = frame.readyQueue.length > 0 ? frame.readyQueue.join(", ") : "-";
+      elSimReadyQueue.innerHTML = `Ready Queue: <span class="queue-list">${qText}</span>`;
+
+      // 2. Position current time red vertical indicator bar
+      const pct = (frame.time / totalTime) * 100;
+      elGanttCurrentLine.style.left = `${pct}%`;
+
+      // 3. Highlight running row in results table
+      document.querySelectorAll("#results-table-body tr").forEach(row => {
+        row.classList.remove("row-active-cpu");
+      });
+      if (frame.runningPid !== "IDLE" && frame.runningPid !== "CS" && frame.runningPid !== "DONE") {
+        const row = document.getElementById(`result-row-${frame.runningPid}`);
+        if (row) row.classList.add("row-active-cpu");
+      }
+
+      // 4. Update stepper step message
+      elLblStepperEvent.textContent = `Time step: t = ${frame.time}`;
+      elLblStepperMsg.textContent = frame.description;
+
+      // Highlight matching log table row
+      document.querySelectorAll("#stepper-log-table-body tr").forEach(row => {
+        row.classList.remove("active-row");
+      });
+      const logRow = document.getElementById(`stepper-row-${idx}`);
+      if (logRow) {
+        logRow.classList.add("active-row");
+        logRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    // -------------------------------------------------------------
+    // 7. SIDE-BY-SIDE COMPARISON DASHBOARD MODE
+    // -------------------------------------------------------------
+    function toggleComparisonMode() {
+      state.isComparisonMode = !state.isComparisonMode;
+      const compareBtn = document.getElementById("btn-toggle-compare");
+      const compareCard = elComparisonCard;
+      const metricsCard = document.getElementById("metrics-view-card");
+      const stepperCard = document.getElementById("stepper-layout-card");
+
+      if (state.isComparisonMode) {
+        compareBtn.innerHTML = `<i class="fa-solid fa-chart-column"></i> Metrics view`;
+        compareCard.style.display = "block";
+        metricsCard.style.display = "none";
+        stepperCard.style.display = "none";
+        renderComparisonDashboard();
+      } else {
+        compareBtn.innerHTML = `<i class="fa-solid fa-chart-column"></i> Comparison Mode`;
+        compareCard.style.display = "none";
+        metricsCard.style.display = "grid";
+        stepperCard.style.display = "grid";
+      }
+    }
+
+    function renderComparisonDashboard() {
+      elComparisonContainer.innerHTML = "";
+      
+      const algos = ["FCFS", "SJF", "Priority", "SRTF", "PriorityPreemptive", "RoundRobin"];
+
+      algos.forEach(algo => {
+        const solved = solveAlgorithm(algo, state.processes, state.quantum, state.csTime);
+        const gantt = solved.gantt;
+        const history = solved.history;
+        const totalTime = history[history.length - 1].time;
+
+        // Calculate average metrics
+        let totalTAT = 0;
+        let totalWT = 0;
+        let totalRT = 0;
+        
+        state.processes.forEach(p => {
+          const m = solved.metricsMap[p.id];
+          totalTAT += m.tat;
+          totalWT += m.wt;
+          totalRT += m.rt;
+        });
+
+        const avgTAT = (totalTAT / state.processes.length).toFixed(1);
+        const avgWT = (totalWT / state.processes.length).toFixed(1);
+        const avgRT = (totalRT / state.processes.length).toFixed(1);
+
+        // Build comparison block DOM
+        const compareRow = document.createElement("div");
+        compareRow.className = "compare-row";
+
+        const metaRow = document.createElement("div");
+        metaRow.className = "compare-meta";
+        
+        let displayAlgoName = algo;
+        if (algo === "PriorityPreemptive") displayAlgoName = "Priority Preemptive";
+        else if (algo === "RoundRobin") displayAlgoName = `Round Robin (q=${state.quantum})`;
+        else if (algo === "SRTF") displayAlgoName = "SRTF (Preemptive SJF)";
+        else if (algo === "SJF") displayAlgoName = "SJF (Non-Preemptive)";
+        else if (algo === "Priority") displayAlgoName = "Priority (Non-Preemptive)";
+
+        metaRow.innerHTML = `
+          <span class="compare-algo-name">${displayAlgoName}</span>
+          <div class="compare-metrics">
+            <span>Avg TAT: <strong>${avgTAT}ms</strong></span>
+            <span>Avg WT: <strong>${avgWT}ms</strong></span>
+            <span>Avg RT: <strong>${avgRT}ms</strong></span>
+            <span>Total: <strong>${totalTime}</strong></span>
+          </div>
+        `;
+        compareRow.appendChild(metaRow);
+
+        // Render comparative Gantt chart
+        const timelineWrap = document.createElement("div");
+        timelineWrap.className = "gantt-timeline-wrapper";
+        timelineWrap.style.minHeight = "80px";
+        timelineWrap.style.paddingTop = "10px";
+        timelineWrap.style.paddingBottom = "10px";
+
+        const track = document.createElement("div");
+        track.className = "gantt-track";
+        track.style.height = "32px";
+
+        gantt.forEach(block => {
+          const widthPct = ((block.end - block.start) / totalTime) * 100;
+          const elBlock = document.createElement("div");
+          elBlock.className = "gantt-block";
+          elBlock.style.width = `${widthPct}%`;
+
+          if (block.type === "idle") {
+            elBlock.classList.add("gantt-idle");
+            elBlock.textContent = "Idle";
+          } else if (block.type === "context-switch") {
+            elBlock.classList.add("gantt-cs");
+            elBlock.textContent = "CS";
+          } else {
+            const proc = state.processes.find(p => p.id === block.pid);
+            elBlock.style.backgroundColor = proc ? proc.color : "#64748b";
+            elBlock.textContent = block.pid;
+          }
+
+          // Tooltip
+          const tooltip = document.createElement("span");
+          tooltip.className = "gantt-tooltip";
+          tooltip.style.bottom = "42px";
+          tooltip.innerHTML = `
+            <strong>${block.pid}</strong><br>
+            Start: ${block.start} | End: ${block.end}
+          `;
+          elBlock.appendChild(tooltip);
+          track.appendChild(elBlock);
+        });
+
+        timelineWrap.appendChild(track);
+        compareRow.appendChild(timelineWrap);
+
+        elComparisonContainer.appendChild(compareRow);
+      });
+    }
+
+    // -------------------------------------------------------------
+    // 8. THEME & JSON EXPORTER/IMPORTER
+    // -------------------------------------------------------------
+    function toggleTheme() {
+      state.isDarkMode = !state.isDarkMode;
+      const body = document.body;
+      const themeIcon = document.getElementById("theme-icon");
+
+      if (state.isDarkMode) {
+        body.classList.remove("light-theme");
+        themeIcon.className = "fa-solid fa-sun";
+      } else {
+        body.classList.add("light-theme");
+        themeIcon.className = "fa-solid fa-moon";
+      }
+    }
+
+    function initTheme() {
+      // Set default dark theme
+      document.body.classList.remove("light-theme");
+      document.getElementById("theme-icon").className = "fa-solid fa-sun";
+    }
+
+    function exportResultsAsJSON() {
+      const data = {
+        algorithm: state.algorithm,
+        quantum: state.quantum,
+        csTime: state.csTime,
+        processes: state.processes.map(p => ({
+          id: p.id,
+          arrivalTime: p.arrivalTime,
+          burstTime: p.burstTime,
+          priority: p.priority,
+          color: p.color
+        })),
+        metrics: state.metricsMap,
+        gantt: state.ganttTimeline
+      };
+
+      const jsonStr = JSON.stringify(data, null, 2);
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `cpu_scheduling_results_${state.algorithm}.json`;
+      link.click();
+    }
+  </script>
+</body>
+</html>
